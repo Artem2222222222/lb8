@@ -50,6 +50,8 @@ INSTALLED_APPS = [
     "django.contrib.postgres",
     "rest_framework",
     "django_filters",
+    # Генератор схемы OpenAPI: из неё фронтенд берёт типы, а не пишет их руками.
+    "drf_spectacular",
     "employees",
     "accounts",
     "catalog",
@@ -110,6 +112,19 @@ REST_FRAMEWORK = {
     # Глобальная пагинация API: списки отдаются страницами с count/next/previous/results.
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 12,
+    # Схему строит drf-spectacular, а не встроенный в DRF генератор (он умеет меньше).
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+# Описание схемы API: заголовок и версия видны в Swagger UI.
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Магазин: REST API",
+    "VERSION": "1.2.0",
+    # Сам файл схемы по /api/schema/ отдаётся отдельным view, в список операций не входит.
+    "SERVE_INCLUDE_SCHEMA": False,
+    # Отдельные модели для запроса и ответа: у ответа есть поля только для чтения
+    # (id, rating), которых в запросе нет.
+    "COMPONENT_SPLIT_REQUEST": True,
 }
 
 # Сроки жизни токенов: короче access — безопаснее, но чаще обновлять.

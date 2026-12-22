@@ -141,3 +141,23 @@ class CatalogApiTests(CatalogTestCase):
         self.api.force_authenticate(self.user)
         self.assertEqual(self.api.post(url, {"rating": 4, "text": "ok"}).status_code, 201)
         self.assertEqual(self.api.post(url, {"rating": 4, "text": "ещё"}).status_code, 400)
+
+    def test_reviews_action_returns_plain_list_not_page(self):
+        """Ответ действия — массив отзывов, а не постраничная обёртка."""
+        url = f"/api/catalog/products/{self.laptop.slug}/reviews/"
+        self.assertEqual(self.api.get(url).data, [])
+
+    def test_suggest_returns_similar_product(self):
+        response = self.api.get("/api/catalog/products/suggest/", {"q": "ноутбк"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["query"], "ноутбк")
+        self.assertEqual(response.data["suggestion"], {"name": "Ноутбук Lenovo", "slug": "lenovo"})
+
+    def test_suggest_is_silent_when_nothing_is_similar(self):
+        response = self.api.get("/api/catalog/products/suggest/", {"q": "пппппп"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.data["suggestion"])
+
+    def test_suggest_ignores_inactive_products(self):
+        response = self.api.get("/api/catalog/products/suggest/", {"q": "Снят с прод"})
+        self.assertIsNone(response.data["suggestion"])

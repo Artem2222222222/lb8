@@ -150,7 +150,7 @@ class Product(models.Model):
         return reverse("catalog:product_detail", args=[self.slug])
 
     @property
-    def in_stock(self):
+    def in_stock(self) -> bool:
         return self.available_stock > 0
 
     @property
@@ -176,7 +176,7 @@ class Product(models.Model):
         return stock or 0
 
     @property
-    def discount_percent(self):
+    def discount_percent(self) -> int:
         if not self.old_price:
             return 0
         return round((1 - self.price / self.old_price) * 100)

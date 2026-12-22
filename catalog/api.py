@@ -2,6 +2,7 @@
 
 from django.db.models import Prefetch
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -9,7 +10,12 @@ from rest_framework.routers import DefaultRouter
 
 from .filters import ProductFilter
 from .models import Category, Product, ProductVariant, Review
-from .serializers import CategorySerializer, ProductSerializer, ReviewSerializer
+from .serializers import (
+    CategorySerializer,
+    ProductSerializer,
+    ReviewSerializer,
+    SuggestSerializer,
+)
 
 
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
@@ -42,10 +48,16 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
             .order_by("-created_at")
         )
 
+    # Схема не угадывает ответ действия: без этого отзывы описаны как товар.
+    @extend_schema(methods=["GET"], responses=ReviewSerializer(many=True))
+    @extend_schema(methods=["POST"], request=ReviewSerializer, responses={201: ReviewSerializer})
     @action(
         detail=True,
         methods=["get", "post"],
         permission_classes=[permissions.IsAuthenticatedOrReadOnly],
+        # Действие само собирает Response, пагинация ему не нужна. В схеме это убирает
+        # постраничную обёртку: ответ — простой массив отзывов.
+        pagination_class=None,
     )
     def reviews(self, request, slug=None):
         product = self.get_object()
@@ -59,6 +71,34 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
             raise serializers.ValidationError("Вы уже оставили отзыв на этот товар.")
         serializer.save(product=product, author=request.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    # Параметр q описан явно: фильтры каталога к этому адресу не относятся.
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="q",
+                type=str,
+                location=OpenApiParameter.QUERY,
+                description="Строка с возможной опечаткой",
+                required=True,
+            )
+        ],
+        responses=SuggestSerializer,
+    )
+    @action(detail=False, methods=["get"], pagination_class=None, filter_backends=[])
+    def suggest(self, request):
+        """Подсказка при опечатке — то же, что витрина показывает на HTML-странице.
+
+        Отдельный адрес, а не поле в постраничном ответе: постраничный вывод
+        и подсказка — разные вещи, и обёртка вокруг списка сломала бы клиентов.
+        """
+        query = request.query_params.get("q", "").strip()
+        suggestion = None
+        if query:
+            product = Product.objects.active().similar_to(query).first()
+            if product is not None:
+                suggestion = {"name": product.name, "slug": product.slug}
+        return Response(SuggestSerializer({"query": query, "suggestion": suggestion}).data)
 
 
 router = DefaultRouter()
