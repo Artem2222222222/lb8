@@ -13,6 +13,11 @@ export const handlers = [
       ]),
     ),
   ),
+  // Подсказку при опечатке запрашивает только пустой результат;
+  // пустой обработчик по умолчанию нужен, чтобы onUnhandledFrame не ронял такие тесты.
+  http.get('*/api/catalog/products/suggest/', () =>
+    HttpResponse.json({ query: '', suggestion: null }),
+  ),
 ]
 
 export const server = setupServer(...handlers)

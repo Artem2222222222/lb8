@@ -63,3 +63,17 @@ class ReviewSerializer(serializers.ModelSerializer):
     class Meta:
         model = Review
         fields = ["id", "author", "rating", "text", "created_at"]
+
+
+class SuggestItemSerializer(serializers.Serializer):
+    """Найденный «похожий» товар: имени и slug достаточно, чтобы построить ссылку."""
+
+    name = serializers.CharField()
+    slug = serializers.CharField()
+
+
+class SuggestSerializer(serializers.Serializer):
+    """Подсказка при опечатке: что искали и что нашлось похожего (или ничего)."""
+
+    query = serializers.CharField()
+    suggestion = SuggestItemSerializer(allow_null=True)

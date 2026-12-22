@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
@@ -65,4 +65,37 @@ test('показывает номера страниц, когда товаро�
   await screen.findByText('Найдено: 30')
   // Размер страницы (12) задан на сервере: 30 товаров — это три страницы, а не две.
   expect(screen.getByRole('navigation', { name: 'Страницы' })).toHaveTextContent('3')
+})
+
+test('при пустом результате предлагает похожий товар', async () => {
+  server.use(
+    http.get('*/api/catalog/products/', () =>
+      HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
+    ),
+    http.get('*/api/catalog/products/suggest/', () =>
+      HttpResponse.json({ query: 'канбн', suggestion: { name: 'Книга «Канбан»', slug: 'bk-007' } }),
+    ),
+  )
+  renderRoute(<CatalogPage />, '/?q=канбн')
+  const link = await screen.findByRole('link', { name: 'Книга «Канбан»' })
+  expect(link).toHaveAttribute('href', '/products/bk-007')
+  expect(screen.getByText(/Возможно, вы искали/)).toBeInTheDocument()
+})
+
+test('за 300 мс ввода уходит один запрос', async () => {
+  let requests = 0
+  server.use(
+    http.get('*/api/catalog/products/', () => {
+      requests += 1
+      return HttpResponse.json({ count: 0, next: null, previous: null, results: [] })
+    }),
+  )
+  renderRoute(<CatalogPage />)
+  await screen.findByText(/Ничего не найдено/)
+  const afterFirstLoad = requests
+
+  await userEvent.type(screen.getByLabelText('Поиск'), 'канбан')
+  await waitFor(() => expect(requests).toBe(afterFirstLoad + 1))
+  // Шесть нажатий клавиш — одно обращение к API: без общей задержки их было бы шесть.
+  expect(requests).toBe(afterFirstLoad + 1)
 })

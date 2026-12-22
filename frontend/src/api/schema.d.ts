@@ -176,6 +176,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/products/suggest/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Подсказка при опечатке — то же, что витрина показывает на HTML-странице.
+         *
+         *     Отдельный адрес, а не поле в постраничном ответе: постраничный вывод
+         *     и подсказка — разные вещи, и обёртка вокруг списка сломала бы клиентов.
+         */
+        get: operations["catalog_products_suggest_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/departments/": {
         parameters: {
             query?: never;
@@ -691,6 +713,16 @@ export interface components {
             /** Отзыв */
             text: string;
         };
+        /** @description Подсказка при опечатке: что искали и что нашлось похожего (или ничего). */
+        Suggest: {
+            query: string;
+            suggestion: components["schemas"]["SuggestItem"] | null;
+        };
+        /** @description Найденный «похожий» товар: имени и slug достаточно, чтобы построить ссылку. */
+        SuggestItem: {
+            name: string;
+            slug: string;
+        };
         /**
          * @description * `new` - Новый
          *     * `paid` - Оплачен
@@ -1028,6 +1060,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Review"];
+                };
+            };
+        };
+    };
+    catalog_products_suggest_retrieve: {
+        parameters: {
+            query: {
+                /** @description Строка с возможной опечаткой */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggest"];
                 };
             };
         };

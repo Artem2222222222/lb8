@@ -43,6 +43,19 @@ export const productQuery = (slug: string) =>
     },
   })
 
+export const suggestQuery = (q: string) =>
+  queryOptions({
+    queryKey: ['products', 'suggest', q],
+    queryFn: async ({ signal }) => {
+      const { data, error, response } = await api.GET('/api/catalog/products/suggest/', {
+        params: { query: { q } },
+        signal,
+      })
+      if (error) throw toApiError(response, error)
+      return data
+    },
+  })
+
 export const reviewsQuery = (slug: string) =>
   queryOptions({
     queryKey: ['products', 'detail', slug, 'reviews'],

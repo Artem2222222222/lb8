@@ -6,6 +6,7 @@ import Filters from '../components/Filters'
 import Pagination from '../components/Pagination'
 import ProductCard from '../components/ProductCard'
 import ProductGridSkeleton from '../components/ProductGridSkeleton'
+import Suggestion from '../components/Suggestion'
 import { parseCatalogParams } from '../lib/catalogParams'
 
 export default function CatalogPage() {
@@ -29,7 +30,10 @@ export default function CatalogPage() {
           </button>
         </div>
       ) : data.results.length === 0 ? (
-        <p className="muted">Ничего не найдено. Измените условия поиска.</p>
+        <>
+          <p className="muted">Ничего не найдено. Измените условия поиска.</p>
+          {query.q && <Suggestion query={query.q} />}
+        </>
       ) : (
         <>
           <p className="muted">Найдено: {data.count}</p>
