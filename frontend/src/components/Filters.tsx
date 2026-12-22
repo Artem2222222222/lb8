@@ -3,14 +3,20 @@ import { useSearchParams } from 'react-router'
 
 import { orderingOptions } from '../lib/catalogParams'
 
-const SEARCH_DELAY = 300
+const INPUT_DELAY = 300
 
 export default function Filters() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState(searchParams.get('q') ?? '')
-  const searchTimer = useRef<number | undefined>(undefined)
+  // Свой таймер на каждое текстовое поле: правка цены не сбрасывает отложенный поиск.
+  const timers = useRef(new Map<string, number>())
 
-  useEffect(() => () => window.clearTimeout(searchTimer.current), [])
+  useEffect(() => {
+    const pending = timers.current
+    return () => {
+      for (const timer of pending.values()) window.clearTimeout(timer)
+    }
+  }, [])
 
   function update(name: string, value: string) {
     setSearchParams(
@@ -27,19 +33,35 @@ export default function Filters() {
     )
   }
 
-  // Задержка живёт в обработчике, а не в эффекте: реакция на действие пользователя —
-  // это обработчик, а эффект нужен для синхронизации с внешним миром.
-  function handleSearch(value: string) {
-    setQuery(value)
-    window.clearTimeout(searchTimer.current)
-    searchTimer.current = window.setTimeout(() => update('q', value.trim()), SEARCH_DELAY)
+  /**
+   * Задержка общая для всех текстовых полей и живёт в обработчике, а не в эффекте:
+   * реакция на действие пользователя — это обработчик, а эффект нужен для синхронизации
+   * с внешним миром. Вариант «хук useDebounce + эффект, который пишет значение в адрес»
+   * зацикливается, если честно перечислить зависимости.
+   */
+  function schedule(name: string, value: string) {
+    window.clearTimeout(timers.current.get(name))
+    timers.current.set(
+      name,
+      window.setTimeout(() => {
+        timers.current.delete(name)
+        update(name, value.trim())
+      }, INPUT_DELAY),
+    )
   }
 
   return (
     <form className="filters" role="search" onSubmit={(event) => event.preventDefault()}>
       <label>
         Поиск
-        <input type="search" value={query} onChange={(event) => handleSearch(event.target.value)} />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            schedule('q', event.target.value)
+          }}
+        />
       </label>
       <label>
         Цена от
@@ -47,7 +69,7 @@ export default function Filters() {
           type="number"
           min={0}
           defaultValue={searchParams.get('price_min') ?? ''}
-          onBlur={(event) => update('price_min', event.target.value)}
+          onChange={(event) => schedule('price_min', event.target.value)}
         />
       </label>
       <label>
@@ -56,7 +78,7 @@ export default function Filters() {
           type="number"
           min={0}
           defaultValue={searchParams.get('price_max') ?? ''}
-          onBlur={(event) => update('price_max', event.target.value)}
+          onChange={(event) => schedule('price_max', event.target.value)}
         />
       </label>
       <label className="inline">
