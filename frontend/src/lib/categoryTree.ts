@@ -15,3 +15,19 @@ export function buildCategoryTree(categories: Category[]): CategoryNode[] {
   }
   return roots
 }
+
+/**
+ * Цепочка категорий от корня до указанной — для хлебных крошек на странице товара.
+ * Данные уже лежат в кэше категорий, отдельный запрос не нужен.
+ */
+export function categoryPath(categories: Category[], slug: string): Category[] {
+  const bySlug = new Map(categories.map((category) => [category.slug, category]))
+  const path: Category[] = []
+  let current = bySlug.get(slug)
+  // Защита от цикла: битые данные не должны подвешивать отрисовку.
+  while (current && !path.includes(current)) {
+    path.unshift(current)
+    current = current.parent ? bySlug.get(current.parent) : undefined
+  }
+  return path
+}

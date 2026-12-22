@@ -230,3 +230,9 @@ button:disabled {
   padding: 0;
   list-style: none;
 }
+
+.breadcrumbs {
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}

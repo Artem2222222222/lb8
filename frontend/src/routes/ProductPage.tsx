@@ -1,16 +1,21 @@
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 
-import { productQuery } from '../api/queries'
+import { categoriesQuery, productQuery } from '../api/queries'
+import Breadcrumbs from '../components/Breadcrumbs'
 import Reviews from '../components/Reviews'
 import { formatPrice } from '../lib/format'
 
 export default function ProductPage() {
   const { slug } = useParams() as { slug: string }
   const { data: product } = useSuspenseQuery(productQuery(slug))
+  // Категории уже прогреты загрузчиком корневого маршрута, поэтому дополнительный
+  // запрос не уходит — данные берутся из кэша.
+  const { data: categories } = useQuery(categoriesQuery())
 
   return (
     <article className="details">
+      {categories && <Breadcrumbs categories={categories} slug={product.category.slug} />}
       <Link to={`/?category=${product.category.slug}`}>← {product.category.name}</Link>
       <h1>{product.name}</h1>
       <img className="product-image" src={product.image ?? '/no-image.svg'} alt={product.name} />
