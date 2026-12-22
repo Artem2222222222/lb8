@@ -4,7 +4,9 @@ from .models import Category, Product, ProductVariant, Review
 
 
 class CategorySerializer(serializers.ModelSerializer):
-    parent = serializers.SlugRelatedField(slug_field="slug", read_only=True)
+    # allow_null: у корневой категории родителя нет, и в схеме это должно быть видно,
+    # иначе тип обещает строку там, где приходит null.
+    parent = serializers.SlugRelatedField(slug_field="slug", read_only=True, allow_null=True)
 
     class Meta:
         model = Category
@@ -51,7 +53,7 @@ class ProductSerializer(serializers.ModelSerializer):
             "reviews_count",
         ]
 
-    def get_rating(self, product):
+    def get_rating(self, product) -> float | None:
         return round(product.rating, 1) if product.rating is not None else None
 
 

@@ -19,6 +19,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from config.health import healthz
@@ -27,6 +28,9 @@ urlpatterns = [
     # Проверка живости: её дёргает healthcheck контейнера и балансировщик.
     path("healthz/", healthz, name="healthz"),
     path("admin/", admin.site.urls),
+    # Схема OpenAPI и человекочитаемая документация к ней: источник типов фронтенда.
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="api-docs"),
     path("api/", include("employees.urls")),
     path("api/catalog/", include("catalog.api")),
     # Вход по логину и паролю с выдачей пары токенов и их обновление.

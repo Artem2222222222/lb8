@@ -2,6 +2,7 @@
 
 from django.db.models import Prefetch
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -42,10 +43,16 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
             .order_by("-created_at")
         )
 
+    # Схема не угадывает ответ действия: без этого отзывы описаны как товар.
+    @extend_schema(methods=["GET"], responses=ReviewSerializer(many=True))
+    @extend_schema(methods=["POST"], request=ReviewSerializer, responses={201: ReviewSerializer})
     @action(
         detail=True,
         methods=["get", "post"],
         permission_classes=[permissions.IsAuthenticatedOrReadOnly],
+        # Действие само собирает Response, пагинация ему не нужна. В схеме это убирает
+        # постраничную обёртку: ответ — простой массив отзывов.
+        pagination_class=None,
     )
     def reviews(self, request, slug=None):
         product = self.get_object()
